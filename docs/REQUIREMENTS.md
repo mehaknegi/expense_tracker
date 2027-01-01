@@ -72,4 +72,4 @@ Numbers in brackets are GitHub issues, where each checklist is tracked.
 
 
 ## Validation rules
-Amount above 0, at most 2 decimals, maximum ₹1,00,000. Date not in the future. Category from a fixed list: Food, Travel, Shopping, Recharge, Other. Note up to 100 characters.
+Amount above 0, at most 2 decimals, maximum ₹1,00,000. Date not in the future. Category from a fixed list: Food, Travel, Shopping, Bills, Other. Note up to 100 characters.
