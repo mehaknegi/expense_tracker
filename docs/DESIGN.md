@@ -66,3 +66,58 @@ Every request except `/categories` sends the header `X-Client-ID`.
 ### Decisions
 - The Undo button shows for 5 seconds; the server does not enforce the time limit.
 - Safe to spend today is returned only for the current month.
+
+## Screens
+
+### Home
+```
+[ Month ]
+Safe to spend today: ₹___
+Spent: ₹___   Left: ₹___   Last month: ₹___
+[ Amount ] [ Category ] [ Date: today ] [ Note ] [ Add ]
+Spending by category
+```
+
+### Expenses
+```
+[ Month filter ] [ Category filter ] [ Clear ]
+Date | Category | Note | Amount | Edit | Delete
+"Expense deleted"  [ Undo ]
+```
+
+### Budget
+```
+[ Month ] [ Budget amount ] [ Save ]
+```
+Note shown to users: clearing browser data loses access to your expenses.
+
+## Screens
+Bottom navigation: Home, Expenses, Budget.
+
+| Screen | Contents |
+|---|---|
+| Welcome (no budget or expenses) | Set my budget, Add my first expense, browser data note |
+| Home | Safe to spend today, budget, spent, left, last month, category bars |
+| Expenses | Add form (amount, category, date, note); month and category filters; list grouped by day; Edit, Delete, Undo |
+| Budget | Month, amount, Save, browser data warning |
+
+All screens that load data have loading and error states.
+
+### Built after the core app
+- Calendar on Home: each day shows no spending, within or over (monthly budget / days in month).
+- AI saving tips on Home: only category totals are sent, the key stays on the server, and the app works if the AI call fails.
+
+Wireframes are in docs/wireframes/.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B["Browser: React app on Vercel<br/>browser ID in localStorage"]
+    A["FastAPI on Render<br/>routes, services, models"]
+    D[("PostgreSQL on Neon<br/>SQLite locally")]
+    H["Hugging Face<br/>AI tips"]
+    B -->|"HTTPS, JSON, X-Client-ID"| A
+    A --> D
+    A -->|"category totals only"| H
+```
