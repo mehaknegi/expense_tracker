@@ -43,3 +43,26 @@ erDiagram
 - Delete sets deleted_at; lists and totals skip those rows.
 - Two first requests at once must not create two users.
 - Foreign keys are switched on for SQLite.
+## API
+
+Every request except `/categories` sends the header `X-Client-ID`.
+
+| Method and path | Purpose | Success | Story |
+|---|---|---|---|
+| GET /categories | List categories | 200 | US2 |
+| POST /expenses | Add an expense | 201 | US2 |
+| GET /expenses?month=&category_id= | List and filter, newest first | 200 | US3, US7 |
+| PUT /expenses/{id} | Edit an expense | 200 | US4 |
+| DELETE /expenses/{id} | Mark as deleted | 204 | US4 |
+| POST /expenses/{id}/restore | Undo a delete | 200 | US4 |
+| PUT /budgets/{month} | Set or change a budget | 200 | US5 |
+| GET /summary?month= | Totals, budget, safe to spend, last month | 200 | US6, US8 |
+| GET /expenses/export?month=&category_id= | Download CSV (Could) | 200 | US9 |
+
+### Errors
+- 422: invalid input, or a missing or badly formed client ID
+- 404: the expense does not exist or belongs to another user
+
+### Decisions
+- The Undo button shows for 5 seconds; the server does not enforce the time limit.
+- Safe to spend today is returned only for the current month.
