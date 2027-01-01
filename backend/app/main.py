@@ -7,7 +7,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import Base, SessionLocal, engine, get_db
-from app.models import Category
+from app.dependencies import get_current_user
+from app.models import Category, User
+from app.schemas import ExpenseCreate
+from app.services import create_expense
 
 
 @asynccontextmanager
@@ -41,3 +44,19 @@ app.add_middleware(
 def list_categories(db: Session = Depends(get_db)):
     categories = db.scalars(select(Category).order_by(Category.id)).all()
     return [{"id": category.id, "name": category.name} for category in categories]
+
+
+@app.post("/expenses", status_code=201)
+def add_expense(
+    data: ExpenseCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    expense = create_expense(db, user, data)
+    return {
+        "id": expense.id,
+        "amount_paise": expense.amount_paise,
+        "category_id": expense.category_id,
+        "spent_on": expense.spent_on,
+        "note": expense.note,
+    }
