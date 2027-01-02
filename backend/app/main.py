@@ -10,7 +10,7 @@ from app.database import Base, SessionLocal, engine, get_db
 from app.dependencies import get_current_user
 from app.models import Category, Expense, User
 from app.schemas import ExpenseCreate
-from app.services import create_expense
+from app.services import create_expense, delete_expense, restore_expense, update_expense
 
 
 @asynccontextmanager
@@ -85,3 +85,26 @@ def list_expenses(
         }
         for expense, category_name in rows
     ]
+def expense_response(expense):
+    return {
+        "id": expense.id,
+        "amount_paise": expense.amount_paise,
+        "category_id": expense.category_id,
+        "spent_on": expense.spent_on,
+        "note": expense.note,
+    }
+
+
+@app.put("/expenses/{expense_id}")
+def edit_expense(expense_id: int, data: ExpenseCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    return expense_response(update_expense(db, user, expense_id, data))
+
+
+@app.delete("/expenses/{expense_id}", status_code=204)
+def remove_expense(expense_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    delete_expense(db, user, expense_id)
+
+
+@app.post("/expenses/{expense_id}/restore")
+def undo_delete(expense_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    return expense_response(restore_expense(db, user, expense_id))
