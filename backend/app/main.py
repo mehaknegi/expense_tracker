@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import Base, SessionLocal, engine, get_db
 from app.dependencies import get_current_user
-from app.models import Category, User
+from app.models import Category, Expense, User
 from app.schemas import ExpenseCreate
 from app.services import create_expense
 
@@ -60,3 +60,28 @@ def add_expense(
         "spent_on": expense.spent_on,
         "note": expense.note,
     }
+
+
+@app.get("/expenses")
+def list_expenses(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    rows = db.execute(
+        select(Expense, Category.name)
+        .join(Category, Category.id == Expense.category_id)
+        .where(Expense.user_id == user.id, Expense.deleted_at.is_(None))
+        .order_by(Expense.spent_on.desc(), Expense.created_at.desc())
+    ).all()
+
+    return [
+        {
+            "id": expense.id,
+            "amount_paise": expense.amount_paise,
+            "category_id": expense.category_id,
+            "category_name": category_name,
+            "spent_on": expense.spent_on,
+            "note": expense.note,
+        }
+        for expense, category_name in rows
+    ]
