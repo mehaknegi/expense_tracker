@@ -39,7 +39,7 @@ function App() {
             categories={categories}
             onAdded={() => setRefreshKey((value) => value + 1)}
           />
-          <ExpenseList refreshKey={refreshKey} />
+          <ExpenseList categories={categories} refreshKey={refreshKey} />
         </>
       )}
     </main>
