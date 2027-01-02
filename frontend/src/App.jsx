@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+import AddExpenseForm from './AddExpenseForm'
+import ExpenseList from './ExpenseList'
+import { apiFetch } from './api'
 
 function App() {
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
     const loadCategories = async () => {
       try {
-        const response = await fetch(`${API_URL}/categories`)
+        const response = await apiFetch('/categories')
         if (!response.ok) {
           throw new Error(`Request failed with status ${response.status}`)
         }
@@ -28,14 +30,17 @@ function App() {
   return (
     <main>
       <h1>Expense Tracker</h1>
+      <p>Clearing browser data will lose access to your expenses.</p>
       {loading && <p>Loading...</p>}
       {error && <p role="alert">Error: {error}</p>}
       {!loading && !error && (
-        <ul>
-          {categories.map((category) => (
-            <li key={category.id}>{category.name}</li>
-          ))}
-        </ul>
+        <>
+          <AddExpenseForm
+            categories={categories}
+            onAdded={() => setRefreshKey((value) => value + 1)}
+          />
+          <ExpenseList refreshKey={refreshKey} />
+        </>
       )}
     </main>
   )

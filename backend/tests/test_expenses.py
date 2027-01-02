@@ -1,9 +1,8 @@
 import uuid
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from app.models import Category
-
+from app.models import Category, Expense, User
 
 HEADER = {"X-Client-ID": str(uuid.uuid4())}
 
@@ -15,6 +14,15 @@ def seed_category(test_db):
         db.commit()
         db.refresh(category)
         return category.id
+
+
+def seed_user(test_db, browser_id):
+    with test_db() as db:
+        user = User(browser_id=browser_id)
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        return user.id
 
 
 def test_add_expense_success(client, test_db):
@@ -101,3 +109,74 @@ def test_missing_client_id(client, test_db):
     category_id = seed_category(test_db)
     response = client.post("/expenses", json={"amount": "10", "category_id": category_id})
     assert response.status_code == 422
+
+
+def test_list_empty(client):
+    response = client.get("/expenses", headers={"X-Client-ID": str(uuid.uuid4())})
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_list_order(client, test_db):
+    browser_id = str(uuid.uuid4())
+    user_id = seed_user(test_db, browser_id)
+    with test_db() as db:
+        category = Category(name="Food")
+        db.add(category)
+        db.flush()
+        db.add_all([
+            Expense(user_id=user_id, category_id=category.id, amount_paise=100,
+                    spent_on=date(2026, 12, 30), created_at=datetime(2026, 12, 31, 10, tzinfo=timezone.utc)),
+            Expense(user_id=user_id, category_id=category.id, amount_paise=200,
+                    spent_on=date(2027, 1, 1), created_at=datetime(2027, 1, 1, 9, tzinfo=timezone.utc)),
+            Expense(user_id=user_id, category_id=category.id, amount_paise=300,
+                    spent_on=date(2027, 1, 1), created_at=datetime(2027, 1, 1, 11, tzinfo=timezone.utc)),
+        ])
+        db.commit()
+
+    response = client.get("/expenses", headers={"X-Client-ID": browser_id})
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["amount_paise"] for item in body] == [300, 200, 100]
+
+
+def test_deleted_rows_hidden(client, test_db):
+    browser_id = str(uuid.uuid4())
+    user_id = seed_user(test_db, browser_id)
+    with test_db() as db:
+        category = Category(name="Food")
+        db.add(category)
+        db.flush()
+        db.add_all([
+            Expense(user_id=user_id, category_id=category.id, amount_paise=100,
+                    spent_on=date(2027, 1, 1)),
+            Expense(user_id=user_id, category_id=category.id, amount_paise=200,
+                    spent_on=date(2027, 1, 1), deleted_at=datetime.now(timezone.utc)),
+        ])
+        db.commit()
+
+    response = client.get("/expenses", headers={"X-Client-ID": browser_id})
+    assert response.status_code == 200
+    assert [item["amount_paise"] for item in response.json()] == [100]
+
+
+def test_user_isolation(client, test_db):
+    first_id = str(uuid.uuid4())
+    second_id = str(uuid.uuid4())
+    first_user = seed_user(test_db, first_id)
+    second_user = seed_user(test_db, second_id)
+    with test_db() as db:
+        category = Category(name="Food")
+        db.add(category)
+        db.flush()
+        db.add_all([
+            Expense(user_id=first_user, category_id=category.id, amount_paise=111,
+                    spent_on=date(2027, 1, 1)),
+            Expense(user_id=second_user, category_id=category.id, amount_paise=222,
+                    spent_on=date(2027, 1, 1)),
+        ])
+        db.commit()
+
+    response = client.get("/expenses", headers={"X-Client-ID": first_id})
+    assert response.status_code == 200
+    assert [item["amount_paise"] for item in response.json()] == [111]
